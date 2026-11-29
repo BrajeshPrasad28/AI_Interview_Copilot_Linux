@@ -367,8 +367,7 @@ def start_desktop_window(dashboard_url: str, host: str, port: int, listener_sock
             self._click_through_timer = None
 
         def minimize(self):
-            if self._window:
-                self._window.minimize()
+            self.toggle_visibility()
 
         def toggle_visibility(self):
             if not self._window or not self._window.native:

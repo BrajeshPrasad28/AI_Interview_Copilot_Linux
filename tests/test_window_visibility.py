@@ -55,6 +55,7 @@ class GtkWindowVisibilityTests(unittest.TestCase):
 
         self.run_toggle(window)
         self.assertFalse(window.visible)
+        self.assertTrue(self.visibility_state.hidden)
 
         self.run_toggle(window)
         self.assertTrue(window.visible)
