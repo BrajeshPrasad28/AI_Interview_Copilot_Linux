@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from run import _WindowVisibilityState, _toggle_gtk_window_visibility
+from run import _WindowVisibilityState, _toggle_gtk_window_visibility, main
 
 
 class FakeGdkWindow:
@@ -81,6 +82,20 @@ class GtkWindowVisibilityTests(unittest.TestCase):
         self.assertTrue(window.visible)
         self.assertTrue(window.presented)
         self.assertFalse(self.visibility_state.hidden)
+
+    def test_toggle_window_command_does_not_start_app_without_listener(self):
+        with (
+            patch("run.send_toggle_request", return_value=False) as send_toggle,
+            patch(
+                "run.acquire_single_instance_lock",
+                side_effect=AssertionError("toggle command must not launch the app"),
+            ) as acquire_lock,
+            patch("sys.argv", ["run.py", "--toggle-window"]),
+        ):
+            main()
+
+        send_toggle.assert_called_once_with()
+        acquire_lock.assert_not_called()
 
 
 if __name__ == "__main__":

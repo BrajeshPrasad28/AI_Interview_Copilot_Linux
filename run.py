@@ -654,7 +654,8 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.toggle_window and send_toggle_request():
+    if args.toggle_window:
+        send_toggle_request()
         return
     if args.disable_click_through:
         send_disable_click_through_request()
