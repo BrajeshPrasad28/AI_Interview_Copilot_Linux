@@ -2159,6 +2159,16 @@ kbd {
     background: rgba(0, 0, 0, 0.6);
 }
 
+.credit-code-input:disabled,
+.btn-redeem:disabled {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+}
+
+.btn-redeem:disabled:hover {
+    box-shadow: none !important;
+}
+
 .credit-code-input::placeholder {
     color: rgba(255, 255, 255, 0.2);
     font-weight: 500;

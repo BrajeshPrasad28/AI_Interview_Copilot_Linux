@@ -120,6 +120,27 @@
             return { valid: true, formatted: formatted, digits: digitsOnly, error: '' };
         }
 
+        function isReferralProfileComplete() {
+            const name = document.getElementById('profile-name')?.value || '';
+            const email = document.getElementById('profile-email')?.value || '';
+            const phone = document.getElementById('profile-phone')?.value || '';
+            return validateUserName(name).valid
+                && validateEmailAddress(email).valid
+                && formatAndValidatePhone(phone).valid;
+        }
+
+        function updateReferralRedeemAvailability() {
+            const input = document.getElementById('referral-code-input');
+            const button = document.getElementById('btn-claim-ref');
+            const help = document.getElementById('referral-profile-required');
+            const profileComplete = isReferralProfileComplete();
+            const isRedeeming = button?.dataset.redeeming === 'true';
+
+            if (input) input.disabled = !profileComplete || isRedeeming;
+            if (button) button.disabled = !profileComplete || isRedeeming;
+            if (help) help.style.display = profileComplete ? 'none' : 'block';
+        }
+
         function setValidationUI(field, isValid, errorMsg) {
             const tick = document.getElementById(`profile-${field}-valid`);
             const errEl = document.getElementById(`profile-${field}-error`);
@@ -177,6 +198,7 @@
                 if (creditName) creditName.textContent = value || 'User';
                 const v = validateUserName(value);
                 setValidationUI('name', v.valid, v.error);
+                updateReferralRedeemAvailability();
             } else if (key === 'profile_email') {
                 const emailEl = document.getElementById('profile-email');
                 if (emailEl) emailEl.value = value || '';
@@ -184,6 +206,7 @@
                 if (creditEmail) creditEmail.textContent = value || 'user@example.com';
                 const v = validateEmailAddress(value);
                 setValidationUI('email', v.valid, v.error);
+                updateReferralRedeemAvailability();
             } else if (key === 'profile_phone') {
                 const phoneEl = document.getElementById('profile-phone');
                 if (phoneEl) {
@@ -191,6 +214,7 @@
                     phoneEl.value = v.formatted;
                     setValidationUI('phone', v.valid, v.error);
                 }
+                updateReferralRedeemAvailability();
             } else if (key === 'background_opacity') {
                 const opacity = Number(value);
                 const bgAlpha = opacity / 100;
@@ -287,6 +311,7 @@
                     setResumeValidationUI(false);
                 }
                 updateLoopbackUI(settings.loopback_active);
+                updateReferralRedeemAvailability();
             } catch (error) {
                 console.warn('Settings could not be loaded:', error);
             }
@@ -1242,6 +1267,11 @@
             const btn = document.getElementById('btn-claim-ref');
             const status = document.getElementById('referral-claim-status');
             if (!input || !btn) return;
+            if (!isReferralProfileComplete()) {
+                updateReferralRedeemAvailability();
+                setCreditStatus(status, 'Complete your name, email, and phone in Profile before applying a referral code.', 'error');
+                return;
+            }
             const code = input.value.trim().toUpperCase();
             if (!code) {
                 setCreditStatus(status, 'Please enter a referral code.', 'error');
@@ -1249,7 +1279,8 @@
             }
 
             const oldText = btn.textContent;
-            btn.disabled = true;
+            btn.dataset.redeeming = 'true';
+            updateReferralRedeemAvailability();
             btn.textContent = 'Applying...';
             setCreditStatus(status, '', '');
 
@@ -1274,8 +1305,9 @@
             } catch (err) {
                 setCreditStatus(status, err.message, 'error');
             } finally {
-                btn.disabled = false;
+                delete btn.dataset.redeeming;
                 btn.textContent = oldText;
+                updateReferralRedeemAvailability();
             }
         }
 
@@ -1291,6 +1323,7 @@
                     }
                     const v = validateUserName(val);
                     setValidationUI('name', v.valid, v.error);
+                    updateReferralRedeemAvailability();
                     if (v.valid) {
                         queuePreferenceSave('profile_name', val.trim());
                     }
@@ -1307,6 +1340,7 @@
                 emailEl.addEventListener('input', () => {
                     const v = validateEmailAddress(emailEl.value);
                     setValidationUI('email', v.valid, v.error);
+                    updateReferralRedeemAvailability();
                     if (v.valid) {
                         queuePreferenceSave('profile_email', emailEl.value.trim());
                     }
@@ -1359,6 +1393,7 @@
                     const v = formatAndValidatePhone(phoneEl.value);
                     phoneEl.value = v.formatted;
                     setValidationUI('phone', v.valid, v.error);
+                    updateReferralRedeemAvailability();
                     if (v.valid) {
                         queuePreferenceSave('profile_phone', v.formatted);
                     }

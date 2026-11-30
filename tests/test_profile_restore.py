@@ -210,6 +210,19 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
         self.assertIn("flex-direction: column", css[css.find(".credit-overview-card"):css.find(".credit-col-balance")])
         self.assertIn("flex-direction: column", css[css.find(".credit-referral-card"):css.find(".referral-col-code")])
 
+    def test_referral_claim_controls_start_disabled(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+
+        html = resp.text
+        referral_input_start = html.index('id="referral-code-input"')
+        referral_input_tag = html[html.rfind("<input", 0, referral_input_start):html.find(">", referral_input_start)]
+        claim_button_start = html.index('id="btn-claim-ref"')
+        claim_button_tag = html[html.rfind("<button", 0, claim_button_start):html.find(">", claim_button_start)]
+
+        self.assertIn("disabled", referral_input_tag)
+        self.assertIn("disabled", claim_button_tag)
+
 
 if __name__ == "__main__":
     unittest.main()
