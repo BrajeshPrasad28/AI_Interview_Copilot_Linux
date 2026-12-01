@@ -2974,6 +2974,47 @@ kbd {
     accent-color: #0284c7;
 }
 
+.confirm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(8, 12, 22, 0.78);
+    backdrop-filter: blur(6px);
+}
+
+.confirm-modal-card {
+    width: min(440px, 100%);
+    padding: 22px;
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.confirm-modal-card h2 {
+    margin: 0 0 8px;
+    color: #f8fafc;
+    font-size: 1.05rem;
+}
+
+.confirm-modal-card p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
 /* =========================================================================
    Software Information & Support Section (Help Tab)
    ========================================================================= */

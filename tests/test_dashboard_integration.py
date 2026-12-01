@@ -18,6 +18,33 @@ SystemAudioLoopback.start = lambda self, *args, **kwargs: True
 SystemAudioLoopback.stop = lambda self: None
 
 class TestDashboardIntegration(unittest.TestCase):
+    def test_desktop_session_confirmation_is_in_app_and_mic_permission_is_deferred(self):
+        project_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(project_dir, "templates", "index.html"), encoding="utf-8") as file:
+            html = file.read()
+        with open(os.path.join(project_dir, "static", "js", "desktop.js"), encoding="utf-8") as file:
+            desktop_js = file.read()
+
+        self.assertIn('id="confirmation-modal"', html)
+        back_to_hub = desktop_js[
+            desktop_js.index("async function backToHub()"):
+            desktop_js.index("function minimizeWindow()", desktop_js.index("async function backToHub()"))
+        ]
+        self.assertIn("await showConfirmationModal(", back_to_hub)
+        self.assertNotIn("confirm(", back_to_hub)
+        self.assertNotIn("confirm(", desktop_js)
+
+        copilot_view = desktop_js[
+            desktop_js.index("async function switchToCopilotView"):
+            desktop_js.index("function switchToHubView()", desktop_js.index("async function switchToCopilotView"))
+        ]
+        self.assertNotIn("initPttMedia()", copilot_view)
+        start_ptt = desktop_js[
+            desktop_js.index("async function startPtt()"):
+            desktop_js.index("async function stopPtt(", desktop_js.index("async function startPtt()"))
+        ]
+        self.assertIn("await initPttMedia()", start_ptt)
+
     def test_dashboard_api_base_url_defaults_to_live_host_and_allows_overrides(self):
         from core.state import _get_dashboard_api_base_url
 

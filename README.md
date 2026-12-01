@@ -48,11 +48,12 @@ keys there. App data remains in your user account and is not removed when the pa
 To build the package from a source checkout:
 
 ```bash
-bash packaging/build_deb.sh
+./build_deb.sh
 ```
 
-The generated package is written to `dist/`. On GNOME Wayland, the global window shortcuts are registered the first
-time the app is launched.
+The generated package is written to `dist/`. Pass an optional Debian version, for example `./build_deb.sh 0.1.3`,
+to choose a different package version. On GNOME Wayland, the global window shortcuts are registered the first time
+the app is launched.
 
 ### 1. Configure Your API Keys
 ```bash

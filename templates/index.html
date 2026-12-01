@@ -56,6 +56,20 @@
          ===================================================================== -->
     {% include 'components/view_copilot.html' %}
 
+    <div id="confirmation-modal" class="confirm-modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="confirmation-modal-title" aria-describedby="confirmation-modal-message" style="display: none;">
+        <div class="confirm-modal-card">
+            <h2 id="confirmation-modal-title"></h2>
+            <p id="confirmation-modal-message"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" class="btn-action" id="btn-cancel-confirmation"
+                    onclick="resolveConfirmationModal(false)">Cancel</button>
+                <button type="button" class="btn-action" id="btn-confirm-confirmation"
+                    onclick="resolveConfirmationModal(true)">Confirm</button>
+            </div>
+        </div>
+    </div>
+
     <!-- =====================================================================
          TERMS & CONDITIONS ACCEPTANCE MODAL (FIRST LAUNCH / UPDATED VERSION)
          ===================================================================== -->

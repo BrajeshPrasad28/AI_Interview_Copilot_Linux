@@ -474,7 +474,12 @@
         }
 
         async function deleteSessionHistory(sessionId) {
-            if (!confirm('Delete this saved Q&A session?')) return;
+            if (!await showConfirmationModal({
+                title: 'Delete saved session?',
+                message: 'This will permanently delete this saved Q&A session.',
+                confirmLabel: 'Delete',
+                isDangerous: true
+            })) return;
             try {
                 const response = await fetch(`/api/history/${encodeURIComponent(sessionId)}`, {
                     method: 'DELETE', headers: { 'X-Pairing-Token': pairingToken }
@@ -1676,7 +1681,6 @@
             if (!socket || socket.readyState !== WebSocket.OPEN) {
                 initWebSocket();
             }
-            initPttMedia();
             const bgSlider = document.getElementById('background-opacity');
             if (bgSlider) {
                 document.querySelectorAll('.quick-opacity-range').forEach(s => {
@@ -1698,25 +1702,66 @@
             }
         }
 
-        async function backToHub() {
-            if (confirm("End current interview session? This will flush the 5-turn memory and return to the Hub.")) {
-                try {
-                    await fetch('/api/history/session/end', {
-                        method: 'POST', headers: { 'X-Pairing-Token': pairingToken }
-                    });
-                    await fetch('/api/clear-history', {
-                        method: 'POST',
-                        headers: { 'X-Pairing-Token': pairingToken }
-                    });
-                    if (socket && socket.readyState === WebSocket.OPEN) {
-                        socket.send(JSON.stringify({ action: 'clear_history' }));
-                    }
-                } catch (e) { }
-                resetCopilotTimer();
-                clearOverlay();
-                switchToHubView();
+        let confirmationModalResolver = null;
+
+        function resolveConfirmationModal(confirmed) {
+            const modal = document.getElementById('confirmation-modal');
+            if (modal) modal.style.display = 'none';
+            if (confirmationModalResolver) {
+                confirmationModalResolver(confirmed);
+                confirmationModalResolver = null;
             }
         }
+
+        function showConfirmationModal({ title, message, confirmLabel = 'Confirm', isDangerous = false }) {
+            const modal = document.getElementById('confirmation-modal');
+            if (!modal) {
+                return Promise.reject(new Error('The confirmation dialog is unavailable.'));
+            }
+            if (confirmationModalResolver) return Promise.resolve(false);
+
+            return new Promise(resolve => {
+                confirmationModalResolver = resolve;
+                document.getElementById('confirmation-modal-title').textContent = title;
+                document.getElementById('confirmation-modal-message').textContent = message;
+                const confirmButton = document.getElementById('btn-confirm-confirmation');
+                confirmButton.textContent = confirmLabel;
+                confirmButton.classList.toggle('btn-danger', isDangerous);
+                modal.style.display = 'flex';
+                document.getElementById('btn-cancel-confirmation')?.focus();
+            });
+        }
+
+        async function backToHub() {
+            if (!await showConfirmationModal({
+                title: 'End interview session?',
+                message: 'This will clear the current session memory and return you to the Hub.',
+                confirmLabel: 'End Session',
+                isDangerous: true
+            })) return;
+
+            try {
+                await fetch('/api/history/session/end', {
+                    method: 'POST', headers: { 'X-Pairing-Token': pairingToken }
+                });
+                await fetch('/api/clear-history', {
+                    method: 'POST',
+                    headers: { 'X-Pairing-Token': pairingToken }
+                });
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ action: 'clear_history' }));
+                }
+            } catch (e) { }
+            resetCopilotTimer();
+            clearOverlay();
+            switchToHubView();
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && confirmationModalResolver) {
+                resolveConfirmationModal(false);
+            }
+        });
 
         function minimizeWindow() {
             if (window.pywebview && window.pywebview.api && window.pywebview.api.minimize) {
@@ -2545,7 +2590,12 @@
         }
 
         async function deleteResumeFile() {
-            if (!confirm("Are you sure you want to remove the saved resume?")) return;
+            if (!await showConfirmationModal({
+                title: 'Remove saved resume?',
+                message: 'The saved resume will be deleted from this device.',
+                confirmLabel: 'Remove Resume',
+                isDangerous: true
+            })) return;
             try {
                 const res = await fetch('/api/resume', {
                     method: 'DELETE',
