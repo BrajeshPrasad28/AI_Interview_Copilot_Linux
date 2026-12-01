@@ -18,20 +18,20 @@ SystemAudioLoopback.start = lambda self, *args, **kwargs: True
 SystemAudioLoopback.stop = lambda self: None
 
 class TestDashboardIntegration(unittest.TestCase):
-    def test_desktop_session_confirmation_is_in_app_and_mic_permission_is_deferred(self):
+    def test_desktop_session_confirmation_uses_inline_actions_and_mic_permission_is_deferred(self):
         project_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         with open(os.path.join(project_dir, "templates", "index.html"), encoding="utf-8") as file:
             html = file.read()
+        with open(os.path.join(project_dir, "templates", "components", "view_copilot.html"), encoding="utf-8") as file:
+            copilot_html = file.read()
         with open(os.path.join(project_dir, "static", "js", "desktop.js"), encoding="utf-8") as file:
             desktop_js = file.read()
 
         self.assertIn('id="confirmation-modal"', html)
-        back_to_hub = desktop_js[
-            desktop_js.index("async function backToHub()"):
-            desktop_js.index("function minimizeWindow()", desktop_js.index("async function backToHub()"))
-        ]
-        self.assertIn("await showConfirmationModal(", back_to_hub)
-        self.assertNotIn("confirm(", back_to_hub)
+        self.assertIn('id="session-end-confirm-actions"', copilot_html)
+        self.assertIn('onclick="confirmEndSession()"', copilot_html)
+        self.assertIn('onclick="cancelEndSession()"', copilot_html)
+        self.assertIn("function backToHub() {\n            requestEndSessionConfirmation();", desktop_js)
         self.assertNotIn("confirm(", desktop_js)
 
         copilot_view = desktop_js[

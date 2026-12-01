@@ -3015,6 +3015,53 @@ kbd {
     margin-top: 20px;
 }
 
+.session-end-control-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.session-end-confirm-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.session-end-confirm-actions.is-hidden {
+    display: none;
+}
+
+.btn-session-confirm,
+.btn-session-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    border: 1px solid;
+    border-radius: 6px;
+    cursor: pointer !important;
+}
+
+.btn-session-confirm {
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.15);
+}
+
+.btn-session-confirm:hover {
+    background: rgba(16, 185, 129, 0.25);
+}
+
+.btn-session-cancel {
+    color: #cbd5e1;
+    border-color: rgba(255, 255, 255, 0.15);
+    background: transparent;
+}
+
+.btn-session-cancel:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
 /* =========================================================================
    Software Information & Support Section (Help Tab)
    ========================================================================= */

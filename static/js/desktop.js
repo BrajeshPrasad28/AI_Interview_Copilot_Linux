@@ -1690,6 +1690,7 @@
         }
 
         function switchToHubView() {
+            cancelEndSession(false);
             viewCopilot.style.display = 'none';
             viewHub.style.display = 'flex';
             document.body.classList.remove('copilot-mode');
@@ -1700,6 +1701,53 @@
                     s.value = bgSlider.value;
                 });
             }
+        }
+
+        function requestEndSessionConfirmation() {
+            const backButton = document.getElementById('btn-back-to-hub');
+            const confirmActions = document.getElementById('session-end-confirm-actions');
+            if (backButton) backButton.style.display = 'none';
+            if (confirmActions) {
+                confirmActions.classList.remove('is-hidden');
+                confirmActions.setAttribute('aria-hidden', 'false');
+                document.querySelector('.btn-session-confirm')?.focus();
+            }
+        }
+
+        function cancelEndSession(restoreFocus = true) {
+            const backButton = document.getElementById('btn-back-to-hub');
+            const confirmActions = document.getElementById('session-end-confirm-actions');
+            if (confirmActions) {
+                confirmActions.classList.add('is-hidden');
+                confirmActions.setAttribute('aria-hidden', 'true');
+            }
+            if (backButton) {
+                backButton.style.display = 'inline-flex';
+                if (restoreFocus) backButton.focus();
+            }
+        }
+
+        async function confirmEndSession() {
+            cancelEndSession(false);
+            await executeEndSession();
+        }
+
+        async function executeEndSession() {
+            try {
+                await fetch('/api/history/session/end', {
+                    method: 'POST', headers: { 'X-Pairing-Token': pairingToken }
+                });
+                await fetch('/api/clear-history', {
+                    method: 'POST',
+                    headers: { 'X-Pairing-Token': pairingToken }
+                });
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ action: 'clear_history' }));
+                }
+            } catch (e) { }
+            resetCopilotTimer();
+            clearOverlay();
+            switchToHubView();
         }
 
         let confirmationModalResolver = null;
@@ -1732,34 +1780,18 @@
             });
         }
 
-        async function backToHub() {
-            if (!await showConfirmationModal({
-                title: 'End interview session?',
-                message: 'This will clear the current session memory and return you to the Hub.',
-                confirmLabel: 'End Session',
-                isDangerous: true
-            })) return;
-
-            try {
-                await fetch('/api/history/session/end', {
-                    method: 'POST', headers: { 'X-Pairing-Token': pairingToken }
-                });
-                await fetch('/api/clear-history', {
-                    method: 'POST',
-                    headers: { 'X-Pairing-Token': pairingToken }
-                });
-                if (socket && socket.readyState === WebSocket.OPEN) {
-                    socket.send(JSON.stringify({ action: 'clear_history' }));
-                }
-            } catch (e) { }
-            resetCopilotTimer();
-            clearOverlay();
-            switchToHubView();
+        function backToHub() {
+            requestEndSessionConfirmation();
         }
 
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && confirmationModalResolver) {
                 resolveConfirmationModal(false);
+            } else if (event.key === 'Escape') {
+                const confirmActions = document.getElementById('session-end-confirm-actions');
+                if (confirmActions && !confirmActions.classList.contains('is-hidden')) {
+                    cancelEndSession();
+                }
             }
         });
 
