@@ -1,3 +1,4 @@
+import asyncio
 from typing import Optional, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -55,6 +56,10 @@ async def api_start_session_history(request: Request):
             status_code=402,
             detail="Insufficient credit points to start Copilot session"
         )
+
+    availability_error = await asyncio.to_thread(ai_engine.check_availability)
+    if availability_error:
+        raise HTTPException(status_code=503, detail=availability_error)
 
     session_history.start_session()
     reset_session_metrics()

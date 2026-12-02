@@ -1,12 +1,12 @@
 """Persistent, bounded history of completed interview sessions."""
 
-import json
-import os
 import re
 import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
+from core.secure_storage import SecureStorageError, load_json, save_json
 
 
 class SessionHistory:
@@ -21,22 +21,19 @@ class SessionHistory:
 
     def _load(self) -> List[Dict[str, Any]]:
         try:
-            with open(self.path, "r", encoding="utf-8") as history_file:
-                data = json.load(history_file)
+            data = load_json(self.path)
             sessions = data.get("sessions", []) if isinstance(data, dict) else []
             if not isinstance(sessions, list):
                 return []
             valid = [session for session in sessions if isinstance(session, dict) and isinstance(session.get("id"), str)]
             return valid[-self.max_sessions:]
+        except SecureStorageError:
+            raise
         except (OSError, ValueError, TypeError, AttributeError):
             return []
 
     def _save(self) -> None:
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        temporary_path = self.path + ".tmp"
-        with open(temporary_path, "w", encoding="utf-8") as history_file:
-            json.dump({"sessions": self._sessions}, history_file, ensure_ascii=False, indent=2)
-        os.replace(temporary_path, self.path)
+        save_json(self.path, {"sessions": self._sessions})
 
     def start_session(self) -> None:
         """Begin a fresh session; it is persisted when the first answer is recorded."""

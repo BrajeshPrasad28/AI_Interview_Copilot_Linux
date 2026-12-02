@@ -1,7 +1,6 @@
 import os
 import io
 import re
-import json
 import socket
 import logging
 import secrets
@@ -24,6 +23,7 @@ from screen_snipper import ScreenSnipper
 from hotkeys import GlobalHotkeyManager
 from loopback_audio import SystemAudioLoopback
 from session_history import SessionHistory, question_from_result
+from core.secure_storage import SecureStorageError, load_json, save_json
 
 # Load environment
 load_dotenv()
@@ -150,39 +150,33 @@ def verify_credits_signature(credits_data: Dict[str, Any]) -> bool:
 
 def load_app_preferences() -> Dict[str, Any]:
     try:
-        with open(APP_PREFERENCES_PATH, "r", encoding="utf-8") as preferences_file:
-            saved = json.load(preferences_file)
+        saved = load_json(APP_PREFERENCES_PATH)
         return {**DEFAULT_PREFERENCES, **{key: value for key, value in saved.items() if key in DEFAULT_PREFERENCES}}
+    except SecureStorageError:
+        raise
     except (OSError, ValueError, TypeError, AttributeError):
         return DEFAULT_PREFERENCES.copy()
 
 def save_app_preferences(preferences: Dict[str, Any]) -> None:
-    os.makedirs(APP_DATA_DIR, exist_ok=True)
-    temporary_path = APP_PREFERENCES_PATH + ".tmp"
-    with open(temporary_path, "w", encoding="utf-8") as preferences_file:
-        json.dump(preferences, preferences_file, ensure_ascii=False, indent=2)
-    os.replace(temporary_path, APP_PREFERENCES_PATH)
+    save_json(APP_PREFERENCES_PATH, preferences)
 
 def load_saved_resume() -> Dict[str, Any]:
     try:
-        with open(RESUME_DATA_PATH, "r", encoding="utf-8") as resume_file:
-            data = json.load(resume_file)
-            return data if isinstance(data, dict) else {}
-    except Exception:
+        data = load_json(RESUME_DATA_PATH)
+        return data if isinstance(data, dict) else {}
+    except SecureStorageError:
+        raise
+    except (OSError, ValueError, TypeError):
         return {}
 
 def save_saved_resume(filename: str, text: str) -> None:
-    os.makedirs(APP_DATA_DIR, exist_ok=True)
     data = {
         "filename": filename or "resume.pdf",
         "text": text,
         "char_count": len(text),
         "updated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     }
-    temporary_path = RESUME_DATA_PATH + ".tmp"
-    with open(temporary_path, "w", encoding="utf-8") as resume_file:
-        json.dump(data, resume_file, ensure_ascii=False, indent=2)
-    os.replace(temporary_path, RESUME_DATA_PATH)
+    save_json(RESUME_DATA_PATH, data)
 
 def delete_saved_resume() -> None:
     try:
@@ -211,23 +205,20 @@ DEFAULT_STARTER_NOTES = [
 def load_app_notes() -> List[Dict[str, Any]]:
     try:
         if os.path.exists(NOTES_PATH):
-            with open(NOTES_PATH, "r", encoding="utf-8") as notes_file:
-                loaded = json.load(notes_file)
+            loaded = load_json(NOTES_PATH)
             if isinstance(loaded, list):
                 return loaded
         else:
             save_app_notes(DEFAULT_STARTER_NOTES)
             return list(DEFAULT_STARTER_NOTES)
-    except Exception as exc:
+    except SecureStorageError:
+        raise
+    except (OSError, ValueError, TypeError) as exc:
         logger.warning("Could not read notes: %s", exc)
     return []
 
 def save_app_notes(notes: List[Dict[str, Any]]) -> None:
-    os.makedirs(APP_DATA_DIR, exist_ok=True)
-    temp_path = NOTES_PATH + ".tmp"
-    with open(temp_path, "w", encoding="utf-8") as notes_file:
-        json.dump(notes, notes_file, ensure_ascii=False, indent=2)
-    os.replace(temp_path, NOTES_PATH)
+    save_json(NOTES_PATH, notes)
 
 
 def _parse_credit_transaction_time(value: Any) -> Optional[datetime]:
@@ -316,33 +307,34 @@ def _migrate_legacy_starter_credit(credits_data: Dict[str, Any]) -> bool:
 def load_app_credits() -> Dict[str, Any]:
     try:
         if os.path.exists(CREDITS_PATH):
-            with open(CREDITS_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict) and "balance" in data and "transactions" in data:
-                    if not verify_credits_signature(data):
-                        logger.warning("HMAC signature verification failed for credits.json! Potential tampering detected. Resetting balance to 0.")
-                        data["balance"] = 0.00
-                        save_app_credits(data)
-                        return data
-
-                    changed = _migrate_legacy_starter_credit(data)
-                    if changed:
-                        logger.info("Removed the legacy 100-point local starter credit.")
-                    for tx in data.get("transactions", []):
-                        desc = tx.get("description", "")
-                        if "referral" in desc.lower():
-                            continue
-                        if tx.get("type") == "credit":
-                            if "voucher" in desc.lower() or "starter" in desc.lower() or "bonus" in desc.lower() or "(" in desc:
-                                tx["description"] = "Credit Points Added"
-                                changed = True
-                        elif tx.get("type") == "debit":
-                            if ("voucher" in desc.lower() or "ai q" in desc.lower() or "(" in desc) and "copilot session" not in desc.lower():
-                                tx["description"] = "Credit Points Used"
-                                changed = True
-                    if changed:
-                        save_app_credits(data)
+            data = load_json(CREDITS_PATH)
+            if isinstance(data, dict) and "balance" in data and "transactions" in data:
+                if not verify_credits_signature(data):
+                    logger.warning("HMAC signature verification failed for credits.json! Potential tampering detected. Resetting balance to 0.")
+                    data["balance"] = 0.00
+                    save_app_credits(data)
                     return data
+
+                changed = _migrate_legacy_starter_credit(data)
+                if changed:
+                    logger.info("Removed the legacy 100-point local starter credit.")
+                for tx in data.get("transactions", []):
+                    desc = tx.get("description", "")
+                    if "referral" in desc.lower():
+                        continue
+                    if tx.get("type") == "credit":
+                        if "voucher" in desc.lower() or "starter" in desc.lower() or "bonus" in desc.lower() or "(" in desc:
+                            tx["description"] = "Credit Points Added"
+                            changed = True
+                    elif tx.get("type") == "debit":
+                        if ("voucher" in desc.lower() or "ai q" in desc.lower() or "(" in desc) and "copilot session" not in desc.lower():
+                            tx["description"] = "Credit Points Used"
+                            changed = True
+                if changed:
+                    save_app_credits(data)
+                return data
+    except SecureStorageError:
+        raise
     except Exception as exc:
         logger.warning("Could not read credits data: %s", exc)
 
@@ -355,19 +347,8 @@ def load_app_credits() -> Dict[str, Any]:
     return starter_data
 
 def save_app_credits(credits_data: Dict[str, Any]) -> None:
-    try:
-        os.makedirs(APP_DATA_DIR, exist_ok=True)
-        credits_data["signature"] = generate_credits_signature(credits_data)
-        try:
-            temp_path = CREDITS_PATH + ".tmp"
-            with open(temp_path, "w", encoding="utf-8") as f:
-                json.dump(credits_data, f, ensure_ascii=False, indent=2)
-            os.replace(temp_path, CREDITS_PATH)
-        except Exception:
-            with open(CREDITS_PATH, "w", encoding="utf-8") as f:
-                json.dump(credits_data, f, ensure_ascii=False, indent=2)
-    except Exception as exc:
-        logger.error("Error saving credits: %s", exc)
+    credits_data["signature"] = generate_credits_signature(credits_data)
+    save_json(CREDITS_PATH, credits_data)
 
 # Live Session Metrics Tracker
 session_metrics: Dict[str, Any] = {

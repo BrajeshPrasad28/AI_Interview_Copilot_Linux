@@ -20,6 +20,8 @@ python-docx==1.2.0
 qrcode==8.2
 pywebview==6.2.1
 starlette==1.8.0
+cryptography==46.0.3
+keyring==25.6.0
 
 # GTK/WebKit Python bindings come from Ubuntu packages, not PyPI.
 # The installer creates the venv with --system-site-packages for these modules.

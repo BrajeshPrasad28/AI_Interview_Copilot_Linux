@@ -173,6 +173,63 @@ class InterviewAIEngine:
 
         return f"{context} failed. Please try again."
 
+    def check_availability(self) -> Optional[str]:
+        """Verify that a configured provider can return a small response, without changing chat history."""
+        if not self.client and not self.groq_client:
+            return AI_ACCESS_DENIED_MESSAGE
+
+        errors: List[str] = []
+        check_gemini_first = self.google_search_enabled
+
+        def check_groq() -> bool:
+            if not self.groq_client:
+                return False
+            for model in self.groq_models:
+                try:
+                    response = self.groq_client.chat.completions.create(
+                        model=model,
+                        messages=[{"role": "user", "content": "Reply with OK only."}],
+                        temperature=0,
+                        max_tokens=8,
+                    )
+                    if response.choices and (response.choices[0].message.content or "").strip():
+                        return True
+                    errors.append("AI service returned an empty response.")
+                except Exception as exc:
+                    errors.append(self.sanitize_error(str(exc), context="AI availability check"))
+            return False
+
+        def check_gemini() -> bool:
+            if not self.client:
+                return False
+            from google.genai import types
+
+            for model in [self.gemini_primary_model] + [
+                candidate for candidate in self.gemini_fallback_models
+                if candidate != self.gemini_primary_model
+            ]:
+                try:
+                    response = self.client.models.generate_content(
+                        model=model,
+                        contents="Reply with OK only.",
+                        config=types.GenerateContentConfig(
+                            temperature=0,
+                            max_output_tokens=8,
+                            tools=[types.Tool(google_search=types.GoogleSearch())] if self.google_search_enabled else None,
+                        ),
+                    )
+                    if (response.text or "").strip():
+                        return True
+                    errors.append("AI service returned an empty response.")
+                except Exception as exc:
+                    errors.append(self.sanitize_error(str(exc), context="AI availability check"))
+            return False
+
+        providers = (check_gemini, check_groq) if check_gemini_first else (check_groq, check_gemini)
+        if any(check_provider() for check_provider in providers):
+            return None
+        return errors[-1] if errors else AI_ACCESS_DENIED_MESSAGE
+
     def initialize_groq(self):
         """Initialize Groq client."""
         if not self.groq_api_key:
@@ -455,8 +512,11 @@ class InterviewAIEngine:
 
         system_instruction = self._build_system_instruction(mode)
 
+        groq_attempted = False
+
         # 1. Try Groq first for lightning-fast sub-second response
         if self.groq_client and not self.google_search_enabled:
+            groq_attempted = True
             res = self._call_groq_chat(question, system_instruction)
             if res and res.get("success"):
                 res["mode"] = mode
@@ -474,9 +534,9 @@ class InterviewAIEngine:
                 res["speaker"] = speaker
                 return res
 
-        # 3. If Gemini failed first and Groq wasn't tried yet, try Groq
-        if not self.groq_client and self.client:
-            res = self._call_gemini_chat(question, system_instruction)
+        # 3. If Google Search made Gemini run first, try Groq as the final fallback.
+        if self.groq_client and not groq_attempted:
+            res = self._call_groq_chat(question, system_instruction)
             if res and res.get("success"):
                 res["mode"] = mode
                 res["question"] = question

@@ -5,10 +5,12 @@ import asyncio
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Depends
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import core.state as state
+from core.secure_storage import SecureStorageError
 from core.state import (
     STATIC_DIR,
     TEMPLATES_DIR,
@@ -76,6 +78,11 @@ async def lifespan(app: FastAPI):
     logger.info("Server shutdown complete.")
 
 app = FastAPI(title="AI Interview Copilot", lifespan=lifespan)
+
+@app.exception_handler(SecureStorageError)
+async def secure_storage_error_handler(request: Request, exc: SecureStorageError):
+    logger.error("Secure local storage error: %s", exc)
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 # Ensure static & template directories exist and mount
 os.makedirs(os.path.join(STATIC_DIR, "css"), exist_ok=True)

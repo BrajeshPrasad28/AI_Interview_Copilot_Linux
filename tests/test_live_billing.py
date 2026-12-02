@@ -11,6 +11,7 @@ import unittest
 import asyncio
 from starlette.requests import Request
 from fastapi import HTTPException
+from unittest.mock import patch
 
 # Patch hardware listeners to prevent blocking in headless test runs
 from hotkeys import GlobalHotkeyManager
@@ -42,6 +43,8 @@ class TestLiveBillingSystem(unittest.TestCase):
     def setUp(self):
         reset_companion_state()
         self._original_ai_clients = (ai_engine.client, ai_engine.groq_client)
+        self._availability_patch = patch.object(ai_engine, "check_availability", return_value=None)
+        self._availability_patch.start()
         ai_engine.client = object()
         ai_engine.groq_client = None
         copilot_session_state.update({
@@ -62,6 +65,7 @@ class TestLiveBillingSystem(unittest.TestCase):
     def tearDown(self):
         reset_companion_state()
         ai_engine.client, ai_engine.groq_client = self._original_ai_clients
+        self._availability_patch.stop()
 
     def test_session_start_without_ai_access_is_rejected_without_charging(self):
         ai_engine.client = None
@@ -84,6 +88,24 @@ class TestLiveBillingSystem(unittest.TestCase):
             self.assertEqual(updated_credits["balance"], self.credits["balance"])
             self.assertEqual(updated_credits["transactions"], [])
             self.assertFalse(copilot_session_state["is_active"])
+
+    def test_session_start_ai_preflight_failure_does_not_charge(self):
+        req = Request({
+            "type": "http",
+            "method": "POST",
+            "headers": [(b"x-device", b"desktop")]
+        })
+        with patch.object(ai_engine, "check_availability", return_value="Quota exceeded. Please wait a few moments before trying again.") as preflight:
+            with self.assertRaises(HTTPException) as ctx:
+                asyncio.run(api_start_session_history(req))
+
+        self.assertEqual(ctx.exception.status_code, 503)
+        self.assertEqual(ctx.exception.detail, "Quota exceeded. Please wait a few moments before trying again.")
+        preflight.assert_called_once_with()
+        updated_credits = load_app_credits()
+        self.assertEqual(updated_credits["balance"], self.credits["balance"])
+        self.assertEqual(updated_credits["transactions"], [])
+        self.assertFalse(copilot_session_state["is_active"])
 
     def test_default_billing_rates(self):
         """Default billing rates must be 2.50 call/min, 5.00 snap, 2.00 notes, 500 max chars."""

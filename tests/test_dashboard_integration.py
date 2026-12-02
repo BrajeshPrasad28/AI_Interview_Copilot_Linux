@@ -85,7 +85,7 @@ class TestDashboardIntegration(unittest.TestCase):
             load_app_credits,
             CREDITS_PATH
         )
-        import json
+        from core.secure_storage import load_json, save_json
 
         data = {
             "balance": 50.00,
@@ -98,11 +98,9 @@ class TestDashboardIntegration(unittest.TestCase):
         self.assertTrue(verify_credits_signature(loaded))
 
         # Attacker modifies credits.json in Notepad to 99999.00
-        with open(CREDITS_PATH, "r", encoding="utf-8") as f:
-            raw = json.load(f)
+        raw = load_json(CREDITS_PATH)
         raw["balance"] = 99999.00
-        with open(CREDITS_PATH, "w", encoding="utf-8") as f:
-            json.dump(raw, f)
+        save_json(CREDITS_PATH, raw)
 
         # Loading tampered data must fail signature verification and reset to 0 or safe state
         tampered_loaded = load_app_credits()

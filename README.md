@@ -27,6 +27,8 @@ Designed for Ubuntu and other Linux desktop distributions.
 
 - The desktop window uses GTK and WebKit2.
 - Application data is stored in `$XDG_DATA_HOME/InterviewTool`, falling back to `~/.local/share/InterviewTool`.
+- Preferences, resumes, notes, credits, and interview history are encrypted with AES-GCM. The encryption key is stored in the Linux desktop keyring through Secret Service; unlock the desktop keyring before launching the app. Existing plaintext JSON files are encrypted automatically when first read. If the keyring is unavailable, the app does not fall back to plaintext storage. Losing the keyring key makes those files unrecoverable.
+- The `.env` configuration and diagnostic logs are not covered by this JSON encryption. At-rest encryption protects files from casual offline inspection, not from malware running as the same user, root access, or access while the app is running.
 - Linux does not provide an application-level screen-capture exclusion feature; desktop overlays may appear in screen sharing or recording.
 
 ---

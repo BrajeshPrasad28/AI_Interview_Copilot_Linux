@@ -577,7 +577,7 @@ def start_desktop_window(dashboard_url: str, host: str, port: int, listener_sock
             app_title,
             dashboard_url,
             width=800,
-            height=460,
+            height=600,
             min_size=(640, 360),
             resizable=True,
             frameless=True,
