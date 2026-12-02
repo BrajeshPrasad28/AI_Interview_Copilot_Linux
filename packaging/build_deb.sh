@@ -32,7 +32,7 @@ mkdir -p "$PACKAGE_ROOT/usr/share/icons/hicolor/256x256/apps"
 
 while IFS= read -r -d '' source_file; do
     case "$source_file" in
-        tests/*|packaging/*|README.md|.gitignore|setup.sh|run.sh|stop_copilot.sh|build_deb.sh|AI_Interview_Copilot_Postman_Collection.json)
+        tests/*|packaging/*|README.md|.env.example|.gitignore|setup.sh|run.sh|stop_copilot.sh|build_deb.sh|AI_Interview_Copilot_Postman_Collection.json)
             continue
             ;;
     esac
