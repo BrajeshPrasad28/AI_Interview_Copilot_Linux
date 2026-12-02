@@ -41,6 +41,30 @@ def _get_dashboard_api_base_url(override: Optional[str] = None) -> str:
     ).rstrip("/")
 
 
+def _transaction_timestamp_with_local_offset(transaction: Dict[str, Any]) -> Optional[str]:
+    value = transaction.get("timestamp_iso") or transaction.get("timestamp")
+    if not isinstance(value, str) or not value.strip():
+        return None
+
+    timestamp = value.strip()
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError:
+        parsed = None
+        for date_format in ("%Y-%m-%d %I:%M %p", "%Y-%m-%d %H:%M:%S"):
+            try:
+                parsed = datetime.strptime(timestamp, date_format)
+                break
+            except ValueError:
+                continue
+        if parsed is None:
+            return None
+
+    if parsed.tzinfo is None:
+        parsed = parsed.astimezone()
+    return parsed.isoformat(timespec="seconds")
+
+
 BASE_DIR = getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
@@ -576,6 +600,18 @@ def sync_startup_handshake(dashboard_url: Optional[str] = None) -> Dict[str, Any
     credits_data = load_app_credits()
     current_bal = float(credits_data.get("balance", 0.0) or 0.0)
     txns = credits_data.get("transactions", [])
+    synced_txns = txns
+    if isinstance(txns, list):
+        synced_txns = []
+        for transaction in txns:
+            if isinstance(transaction, dict):
+                transaction_payload = dict(transaction)
+                timestamp_iso = _transaction_timestamp_with_local_offset(transaction_payload)
+                if timestamp_iso:
+                    transaction_payload["timestamp_iso"] = timestamp_iso
+                synced_txns.append(transaction_payload)
+            else:
+                synced_txns.append(transaction)
 
     payload = {
         "uuid": user_uuid,
@@ -584,7 +620,7 @@ def sync_startup_handshake(dashboard_url: Optional[str] = None) -> Dict[str, Any
         "email": profile_email,
         "phone": profile_phone,
         "balance": current_bal,
-        "transactions": txns
+        "transactions": synced_txns
     }
 
     headers = _get_dashboard_headers()
@@ -1080,11 +1116,15 @@ def sync_usage_balance_to_dashboard(transaction: Dict[str, Any], balance: float,
     """Synchronize local deduction transaction and updated balance to central dashboard."""
     url = _get_dashboard_api_base_url(dashboard_url)
     endpoint = f"{url}/api/user/sync-balance"
+    transaction_payload = dict(transaction)
+    timestamp_iso = _transaction_timestamp_with_local_offset(transaction_payload)
+    if timestamp_iso:
+        transaction_payload["timestamp_iso"] = timestamp_iso
     payload = {
         "uuid": get_user_uuid(),
         "machine_id": get_machine_id(),
         "balance": balance,
-        "transaction": transaction
+        "transaction": transaction_payload
     }
     headers = _get_dashboard_headers()
     try:

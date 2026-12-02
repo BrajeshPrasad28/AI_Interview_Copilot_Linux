@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -76,7 +77,8 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
             "type": "debit",
             "amount": -2.50,
             "balance_after": 85.0,
-            "description": "Copilot call minute 1"
+            "description": "Copilot call minute 1",
+            "timestamp": "2026-11-26 01:39 PM",
         }
         res = state.sync_usage_balance_to_dashboard(tx, 85.0, dashboard_url="http://localhost:5000")
         self.assertTrue(res)
@@ -87,6 +89,9 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
         payload = kwargs.get("json", {})
         self.assertEqual(payload.get("balance"), 85.0)
         self.assertEqual(payload.get("transaction", {}).get("id"), "TXN-TEST-123")
+        serialized_timestamp = datetime.fromisoformat(payload["transaction"]["timestamp_iso"])
+        self.assertEqual(serialized_timestamp.strftime("%Y-%m-%d %I:%M %p"), "2026-11-26 01:39 PM")
+        self.assertIsNotNone(serialized_timestamp.utcoffset())
 
     @patch("httpx.Client.post")
     def test_lookup_and_restore_user_account_success(self, mock_post):
@@ -111,7 +116,9 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
                     "type": "credit",
                     "amount": 100.0,
                     "balance_after": 100.0,
-                    "description": "Voucher Recharge"
+                    "description": "Voucher Recharge",
+                    "timestamp": "2026-11-25 01:15 PM",
+                    "timestamp_iso": "2026-11-25T13:15:00+05:30",
                 }
             ]
         }
@@ -132,6 +139,10 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
             self.assertEqual(saved_credits["balance"], 120.0)
             self.assertEqual(saved_credits["referral_code"], "REF-REST01")
             self.assertEqual(len(saved_credits["transactions"]), 1)
+            self.assertEqual(
+                saved_credits["transactions"][0]["timestamp_iso"],
+                "2026-11-25T13:15:00+05:30",
+            )
 
     @patch("routers.settings.lookup_and_restore_user_account")
     def test_api_user_restore_endpoint(self, mock_restore):
@@ -172,7 +183,14 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
             "has_redeemed_referral": False,
             "referral_code": "REF-ABC123",
             "redeemed_codes": [],
-            "transactions": [{"id": "TXN-TEST-1", "type": "credit", "amount": 100.0, "balance_after": 845.0, "description": "Test"}]
+            "transactions": [{
+                "id": "TXN-TEST-1",
+                "type": "credit",
+                "amount": 100.0,
+                "balance_after": 845.0,
+                "description": "Test",
+                "timestamp": "2026-11-26 01:39 PM",
+            }]
         })
 
         res = state.sync_startup_handshake(dashboard_url="http://localhost:5000")
@@ -186,6 +204,9 @@ class TestDesktopProfileRestoreAndSync(unittest.TestCase):
         self.assertIsInstance(payload.get("transactions"), list)
         self.assertEqual(len(payload.get("transactions")), 1)
         self.assertEqual(payload.get("transactions")[0]["id"], "TXN-TEST-1")
+        serialized_timestamp = datetime.fromisoformat(payload["transactions"][0]["timestamp_iso"])
+        self.assertEqual(serialized_timestamp.strftime("%Y-%m-%d %I:%M %p"), "2026-11-26 01:39 PM")
+        self.assertIsNotNone(serialized_timestamp.utcoffset())
 
     def test_credits_tab_side_by_side_two_column_layout(self):
         """Credit & History renders Available Credits and Refer & Earn side-by-side in one 2-column row."""
