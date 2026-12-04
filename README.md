@@ -35,12 +35,19 @@ Designed for Ubuntu and other Linux desktop distributions.
 
 ## ⚡ Quickstart Guide
 
-### Install on Ubuntu from a `.deb`
+### Install on Ubuntu / Debian from a `.deb`
 
-Download the `ai-interview-copilot_0.1.2_all.deb` package shared by the project maintainer, then install it with:
+Download the `ai-interview-copilot_0.1.4_all.deb` package shared by the project maintainer, then install it with `apt` (do not use `dpkg -i` alone, as it does not install system dependencies):
 
 ```bash
-sudo apt install ./ai-interview-copilot_0.1.2_all.deb
+sudo apt update
+sudo apt install ./ai-interview-copilot_0.1.4_all.deb
+```
+
+If `python3-venv`, `portaudio19-dev`, or `python3-pyaudio` cannot be found on Ubuntu, enable the `universe` repository (`sudo add-apt-repository universe && sudo apt update`) and re-run the install. If you previously ran `dpkg -i` and hit unmet dependency errors, fix it with:
+
+```bash
+sudo apt --fix-broken install
 ```
 
 The package installs the app and launcher, installs Python packages from PyPI, and requires an internet connection
@@ -53,7 +60,7 @@ To build the package from a source checkout:
 ./build_deb.sh
 ```
 
-The generated package is written to `dist/`. Pass an optional Debian version, for example `./build_deb.sh 0.1.3`,
+The generated package is written to `dist/`. Pass an optional Debian version, for example `./build_deb.sh 0.1.5`,
 to choose a different package version. On GNOME Wayland, the global window shortcuts are registered the first time
 the app is launched.
 
@@ -68,8 +75,8 @@ cp .env.example .env
 ### 2. Install System Dependencies (Ubuntu/Debian)
 ```bash
 sudo apt install -y \
-    portaudio19-dev \
-    python3-venv \
+    portaudio19-dev python3-pyaudio pulseaudio-utils \
+    python3-venv python3-dev python3-tk build-essential \
     python3-gi python3-gi-cairo \
     gir1.2-gtk-3.0 gir1.2-webkit2-4.1
 ```

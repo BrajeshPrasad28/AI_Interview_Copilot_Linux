@@ -3,12 +3,42 @@ set -eu
 
 APP_DIR=/opt/ai-interview-copilot
 VENV="$APP_DIR/.venv"
+export PYTHONNOUSERSITE=1
 
-if [ ! -x "$VENV/bin/python" ]; then
-    python3 -m venv --system-site-packages "$VENV"
+# Always use the distribution's default Python so --system-site-packages matches
+# apt-installed gi, tk, and pyaudio bindings across Ubuntu/Debian releases.
+PYTHON_BIN=""
+if command -v py3versions >/dev/null 2>&1; then
+    DEFAULT_PY="$(py3versions -d 2>/dev/null || true)"
+    if [ -n "$DEFAULT_PY" ] && [ -x "/usr/bin/$DEFAULT_PY" ]; then
+        PYTHON_BIN="/usr/bin/$DEFAULT_PY"
+    fi
+fi
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN="/usr/bin/python3"
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
 fi
 
-"$VENV/bin/python" -m pip install --disable-pip-version-check --upgrade pip
-"$VENV/bin/python" -m pip install --disable-pip-version-check --no-input -r "$APP_DIR/requirements.txt"
+TARGET_PY_MM="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
+RECREATE_VENV=0
+if [ ! -x "$VENV/bin/python" ]; then
+    RECREATE_VENV=1
+else
+    VENV_PY_MM="$("$VENV/bin/python" -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")' 2>/dev/null || true)"
+    if [ "$VENV_PY_MM" != "$TARGET_PY_MM" ] || ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then
+        RECREATE_VENV=1
+    fi
+fi
+
+if [ "$RECREATE_VENV" -eq 1 ]; then
+    rm -rf -- "$VENV"
+    "$PYTHON_BIN" -m venv --system-site-packages "$VENV"
+fi
+
+"$VENV/bin/python" -m pip install --disable-pip-version-check --no-input --no-cache-dir --upgrade pip setuptools wheel
+"$VENV/bin/python" -m pip install --disable-pip-version-check --no-input --no-cache-dir -r "$APP_DIR/requirements.txt"
 
 exit 0

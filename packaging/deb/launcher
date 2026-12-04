@@ -16,10 +16,23 @@ fi
 mkdir -p "$CONFIG_DIR"
 chmod 700 "$CONFIG_DIR"
 if [ ! -f "$CONFIG_FILE" ]; then
-    install -m 600 "$APP_DIR/.env.example" "$CONFIG_FILE"
+    if [ -f "$APP_DIR/.env.example" ]; then
+        install -m 600 "$APP_DIR/.env.example" "$CONFIG_FILE"
+    else
+        (
+            umask 077
+            cat <<'EOF' > "$CONFIG_FILE"
+# AI Interview Copilot configuration
+# GEMINI_API_KEY=
+# GROQ_API_KEY=
+EOF
+        )
+        chmod 600 "$CONFIG_FILE"
+    fi
 fi
 
 export APP_ENV_FILE="$CONFIG_FILE"
+export PYTHONNOUSERSITE=1
 cd "$APP_DIR"
 
 if [ ! -f "$SHORTCUT_MARKER" ]; then

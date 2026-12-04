@@ -19,7 +19,7 @@ class StealthDesktopOverlay:
     def __init__(self, ws_url=None):
         import os
         from dotenv import load_dotenv
-        load_dotenv()
+        load_dotenv(dotenv_path=os.getenv("APP_ENV_FILE") or None)
         port = os.getenv("PORT", "").strip()
         if not port:
             # Use the Linux XDG data directory.

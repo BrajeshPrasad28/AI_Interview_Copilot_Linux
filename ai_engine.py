@@ -7,7 +7,7 @@ import io
 import re
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(dotenv_path=os.getenv("APP_ENV_FILE") or None)
 
 logger = logging.getLogger("ai_engine")
 logging.basicConfig(level=logging.INFO)

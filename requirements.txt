@@ -1,27 +1,26 @@
-# Runtime dependencies tested with Python 3.12. The application syntax requires Python 3.10+.
-fastapi==0.143.3
-uvicorn==0.54.0
-python-multipart==0.0.32
-Jinja2==3.1.6
-python-dotenv==1.2.4
-httpx==0.28.1
-google-genai==2.31.0
-groq==1.7.0
-websocket-client==1.9.2
-websockets==16.1.1
-pynput==1.8.2
-mss==10.2.0
-Pillow==12.3.0
-numpy==2.5.4
-onnxruntime==1.31.0
-PyAudio==0.2.14
-pypdf==6.21.0
-python-docx==1.2.0
-qrcode==8.2
-pywebview==6.2.1
-starlette==1.8.0
-cryptography==46.0.3
-keyring==25.6.0
+# Runtime dependencies compatible with Python 3.10+ across Linux distributions.
+fastapi>=0.115.0,<1.0.0
+uvicorn>=0.30.0,<1.0.0
+python-multipart>=0.0.9
+Jinja2>=3.1.2,<4.0.0
+python-dotenv>=1.0.0,<2.0.0
+httpx>=0.28.0,<1.0.0
+google-genai>=1.0.0,<3.0.0
+groq>=0.11.0,<2.0.0
+websocket-client>=1.6.0,<2.0.0
+websockets>=13.0
+pynput>=1.7.6,<2.0.0
+mss>=9.0.0
+Pillow>=10.0.0
+numpy>=1.26.4,<3.0.0
+onnxruntime>=1.19.0,<2.0.0
+PyAudio>=0.2.11,<0.3.0
+pypdf>=4.0.0
+python-docx>=1.1.0
+qrcode>=7.4.2
+pywebview>=5.0.0,<7.0.0
+cryptography>=42.0.0
+keyring>=25.0.0
 
-# GTK/WebKit Python bindings come from Ubuntu packages, not PyPI.
+# GTK/WebKit, Tkinter, and distro PyAudio bindings come from OS packages when available.
 # The installer creates the venv with --system-site-packages for these modules.

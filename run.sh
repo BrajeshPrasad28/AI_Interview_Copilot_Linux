@@ -11,5 +11,6 @@ else
     PYTHON="python3"
 fi
 
+export PYTHONNOUSERSITE=1
 echo "🚀 Starting AI Interview Copilot..."
 "$PYTHON" "$SCRIPT_DIR/run.py" "$@"

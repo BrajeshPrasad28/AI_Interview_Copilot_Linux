@@ -26,7 +26,7 @@ from session_history import SessionHistory, question_from_result
 from core.secure_storage import SecureStorageError, load_json, save_json
 
 # Load environment
-load_dotenv()
+load_dotenv(dotenv_path=os.getenv("APP_ENV_FILE") or None)
 
 logger = logging.getLogger("server")
 
