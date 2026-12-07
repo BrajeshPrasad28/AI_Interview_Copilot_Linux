@@ -1709,7 +1709,6 @@ def launch_desktop_overlay():
                 command,
                 cwd=working_directory,
                 env=os.environ.copy(),
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except OSError as exc:
             logger.exception("Could not launch the native desktop overlay.")
