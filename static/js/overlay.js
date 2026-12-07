@@ -49,14 +49,6 @@
             }
         }
 
-        function toggleClickThrough() {
-            if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_click_through) {
-                window.pywebview.api.toggle_click_through().then(isActive => {
-                    document.querySelectorAll('.btn-click-through').forEach(b => b.classList.toggle('active', isActive));
-                });
-            }
-        }
-
         // Pairing Token extraction
         const urlParams = new URLSearchParams(window.location.search);
         const pairingToken = urlParams.get('token') || (document.cookie.match(/(?:^|;\s*)pairing_token=([^;]+)/) || [])[1] || window.INITIAL_PAIRING_TOKEN || '';
@@ -725,6 +717,16 @@
                 window.pywebview.api.toggle_click_through().then(isActive => {
                     const btns = document.querySelectorAll('.btn-click-through');
                     btns.forEach(b => b.classList.toggle('active', Boolean(isActive)));
+                }).catch(error => {
+                    console.error('Could not toggle click-through:', error);
+                    if (typeof showTransientStatus === 'function') {
+                        showTransientStatus(
+                            `Click-Through unavailable: ${error.message || error}`,
+                            'rgba(239, 68, 68, 0.18)',
+                            '#fecaca',
+                            'rgba(239, 68, 68, 0.4)'
+                        );
+                    }
                 });
             }
         }

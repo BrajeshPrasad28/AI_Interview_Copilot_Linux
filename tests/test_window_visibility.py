@@ -1,7 +1,12 @@
 import unittest
 from unittest.mock import patch
 
-from run import _WindowVisibilityState, _toggle_gtk_window_visibility, main
+from run import (
+    _WindowVisibilityState,
+    _activate_x11_window,
+    _toggle_gtk_window_visibility,
+    main,
+)
 
 
 class FakeGdkWindow:
@@ -96,6 +101,12 @@ class GtkWindowVisibilityTests(unittest.TestCase):
 
         send_toggle.assert_called_once_with()
         acquire_lock.assert_not_called()
+
+    def test_activate_x11_window_skips_non_x11_wayland_windows(self):
+        window = FakeGtkWindow(visible=True)
+        with patch("run._send_x11_activation_request") as send_activation:
+            self.assertFalse(_activate_x11_window(window))
+        send_activation.assert_not_called()
 
 
 if __name__ == "__main__":

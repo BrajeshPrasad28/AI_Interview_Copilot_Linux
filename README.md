@@ -99,8 +99,12 @@ This will create a virtualenv, install Python dependencies, and create a desktop
 
 ### 4. Launch the App
 ```bash
-# Desktop GUI window (default)
+# Desktop GUI window (default; auto-uses native Wayland when XWayland lacks ShapeInput)
 bash run.sh
+
+# Force X11/XWayland or native Wayland explicitly
+bash run.sh --x11
+bash run.sh --wayland
 
 # Browser mode (open in your default browser)
 bash run.sh --browser
